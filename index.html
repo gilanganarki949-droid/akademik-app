@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Akademik — Ruang Belajar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: #E8E4DC;
+    --text: #1A1814;
+    --muted: #8A857A;
+    --accent: #3D6B4F;
+    --accent-light: #EAF2EC;
+    --warn: #C4581A;
+    --warn-light: #FBF0E8;
+    --mono: 'DM Mono', monospace;
+    --serif: 'Newsreader', Georgia, serif;
+    --sidebar-w: 220px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--serif); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 32px 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    display: flex; flex-direction: column;
+    z-index: 200;
+    transition: transform 0.25s cubic-bezier(.4,0,.2,1);
+  }
+  .sidebar-brand { padding: 0 24px 24px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .sidebar-brand h1 { font-size: 17px; font-weight: 500; letter-spacing: -.3px; }
+  .sidebar-brand span { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 24px; cursor: pointer;
+    font-size: 14px; color: var(--muted);
+    border-left: 2px solid transparent;
+    transition: all 0.15s; user-select: none;
+  }
+  .nav-item:hover { color: var(--text); background: var(--bg); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-light); font-weight: 500; }
+  .nav-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+
+  .sidebar-footer { margin-top: auto; padding: 16px 24px 0; border-top: 1px solid var(--border); }
+
+  .main { margin-left: var(--sidebar-w); flex: 1; padding: 40px 48px; max-width: calc(100% - var(--sidebar-w)); }
+
+  /* ── MOBILE TOPBAR ── */
+  .mobile-topbar {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 52px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    padding: 0 20px;
+    z-index: 300;
+  }
+  .hamburger {
+    background: none; border: none; cursor: pointer;
+    font-size: 20px; color: var(--text); padding: 4px 8px; margin-right: 12px;
+  }
+  .mobile-title { font-family: var(--serif); font-size: 15px; font-weight: 500; }
+  .sidebar-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(26,24,20,.35);
+    z-index: 190;
+  }
+  .sidebar-overlay.open { display: block; }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── PAGE HEADER ── */
+  .page-header { margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .page-header h2 { font-size: 26px; font-weight: 400; font-style: italic; letter-spacing: -.5px; margin-bottom: 4px; }
+  .page-header p { color: var(--muted); font-size: 13px; font-family: var(--mono); }
+  .date-badge { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 6px; }
+
+  /* ── CARDS ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; margin-bottom: 16px; }
+  .card-title { font-size: 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 14px; }
+
+  /* ── GRIDS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* ── STATS ── */
+  .stat-number { font-size: 32px; font-weight: 300; letter-spacing: -1px; }
+  .stat-label { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+  /* ── PROGRESS ── */
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s ease; }
+
+  /* ── LIST / CHECK ITEMS ── */
+  .list-item, .check-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .list-item:last-child, .check-item:last-child { border-bottom: none; }
+  .item-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-top: 7px; flex-shrink: 0; }
+  .item-dot.urgent { background: var(--warn); }
+  .item-text { flex: 1; min-width: 0; }
+  .item-title { font-size: 14px; color: var(--text); }
+  .item-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .item-title.done-text { text-decoration: line-through; color: var(--muted); }
+  .check-input { margin-top: 3px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+
+  /* ── DEADLINE COLORS ── */
+  .dl-overdue { color: #8B0000 !important; font-weight: 500; }
+  .dl-today { color: var(--warn) !important; font-weight: 500; }
+  .dl-tomorrow { color: #B8860B !important; }
+
+  /* ── TAGS ── */
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 10px; font-family: var(--mono); background: var(--border); color: var(--muted); }
+  .tag.high { background: var(--warn-light); color: var(--warn); }
+  .tag.med { background: #FFF8E6; color: #9A6C00; }
+  .tag.low { background: var(--accent-light); color: var(--accent); }
+
+  /* ── SCHEDULE ── */
+  .sched-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .sched-row:last-child { border-bottom: none; }
+  .sched-time { width: 76px; font-size: 12px; font-family: var(--mono); color: var(--muted); flex-shrink: 0; }
+  .sched-divider { width: 1px; height: 34px; background: var(--border); margin-right: 14px; flex-shrink: 0; }
+  .sched-body { flex: 1; }
+  .sched-name { font-size: 14px; }
+  .sched-room { font-size: 11px; font-family: var(--mono); color: var(--muted); margin-top: 1px; }
+
+  /* ── DAY CARD ── */
+  .day-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+  .day-header { padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--border); font-size: 12px; font-family: var(--mono); color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+  .day-header.today { background: var(--accent-light); color: var(--accent); }
+  .day-body { padding: 2px 0; }
+
+  /* ── PRIORITY SECTION ── */
+  .prio-section { margin-bottom: 24px; }
+  .prio-label { font-size: 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .prio-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── TOPBAR (page) ── */
+  .topbar { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 20px; gap: 8px; }
+
+  /* ── BUTTONS ── */
+  .btn { padding: 8px 16px; border-radius: 6px; font-family: var(--mono); font-size: 12px; cursor: pointer; border: none; transition: all .15s; letter-spacing: .3px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #2d5240; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+  .add-btn { display: flex; align-items: center; gap: 6px; padding: 7px 16px; background: var(--text); color: var(--bg); border: none; border-radius: 6px; font-family: var(--mono); font-size: 12px; cursor: pointer; transition: opacity .15s; }
+  .add-btn:hover { opacity: .78; }
+  .icon-btn { background: none; border: none; cursor: pointer; font-size: 13px; padding: 3px 5px; border-radius: 4px; opacity: 0; transition: opacity .15s, background .15s; color: var(--muted); }
+  .icon-btn:hover { background: var(--bg); color: var(--text); }
+  .icon-btn.edit:hover { color: var(--accent); }
+  .icon-btn.del:hover { color: var(--warn); }
+  .list-item:hover .icon-btn,
+  .check-item:hover .icon-btn,
+  .sched-row:hover .icon-btn { opacity: 1; }
+  .card-row:hover .icon-btn { opacity: 1; }
+  .card-row { display: flex; align-items: flex-start; justify-content: space-between; }
+  .card-actions { display: flex; gap: 2px; flex-shrink: 0; margin-left: 8px; }
+
+  /* ── EXPORT BUTTONS ── */
+  .export-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .export-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 6px; font-family: var(--mono); font-size: 11px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--muted); transition: all .15s; letter-spacing: .3px; }
+  .export-btn:hover { border-color: var(--text); color: var(--text); }
+  #import-file { display: none; }
+
+  /* ── FORM ── */
+  .form-row { margin-bottom: 13px; }
+  .form-label { font-size: 11px; font-family: var(--mono); color: var(--muted); margin-bottom: 5px; display: block; text-transform: uppercase; letter-spacing: .5px; }
+  .form-input, .form-select, .form-textarea { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); font-family: var(--serif); font-size: 14px; color: var(--text); outline: none; transition: border .15s; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { min-height: 72px; resize: vertical; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ── MODAL ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(26,24,20,.3); backdrop-filter: blur(2px); z-index: 400; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px 30px; width: 440px; max-width: 94vw; max-height: 90vh; overflow-y: auto; animation: fadeUp .2s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:translateY(0) } }
+  .modal-title { font-size: 16px; font-weight: 400; font-style: italic; margin-bottom: 20px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+  /* ── EMPTY ── */
+  .empty { text-align: center; padding: 32px 20px; color: var(--muted); font-size: 13px; font-style: italic; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .mobile-topbar { display: flex; }
+    .sidebar { transform: translateX(-100%); top: 0; }
+    .sidebar.open { transform: translateX(0); box-shadow: 4px 0 24px rgba(0,0,0,.12); }
+    .main { margin-left: 0; max-width: 100%; padding: 72px 18px 32px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .export-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- MOBILE TOPBAR -->
+  <div class="mobile-topbar">
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    <span class="mobile-title">📚 Akademik</span>
+  </div>
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <h1>📚 Akademik</h1>
+      <span id="sidebar-date"></span>
+    </div>
+    <div class="nav-item active" onclick="navigate('dashboard')"><span class="nav-icon">◈</span><span>Dashboard</span></div>
+    <div class="nav-item" onclick="navigate('matkul')"><span class="nav-icon">◇</span><span>Mata Kuliah</span></div>
+    <div class="nav-item" onclick="navigate('tugas')"><span class="nav-icon">◻</span><span>Tugas</span></div>
+    <div class="nav-item" onclick="navigate('jadwal')"><span class="nav-icon">◫</span><span>Jadwal</span></div>
+    <div class="nav-item" onclick="navigate('planner')"><span class="nav-icon">▦</span><span>Planner</span></div>
+    <div class="sidebar-footer">
+      <div style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:10px;letter-spacing:.5px">DATA BACKUP</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="export-btn" onclick="exportData()" style="width:100%;justify-content:center">⬇ Unduh .json</button>
+        <button class="export-btn" onclick="document.getElementById('import-file').click()" style="width:100%;justify-content:center">⬆ Unggah .json</button>
+        <input type="file" id="import-file" accept=".json" onchange="importData(event)">
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="date-badge" id="today-label"></div>
+        <h2>Selamat datang kembali.</h2>
+        <p>Ringkasan hari ini dan prioritas aktif.</p>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title">Tugas Aktif</div>
+          <div class="stat-number" id="stat-tugas">0</div>
+          <div class="stat-label">belum selesai</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Mata Kuliah</div>
+          <div class="stat-number" id="stat-matkul">0</div>
+          <div class="stat-label">semester ini</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Prioritas Tinggi</div>
+          <div class="stat-number" id="stat-urgent">0</div>
+          <div class="stat-label">perlu perhatian</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">Jadwal Hari Ini</div>
+            <div id="dashboard-jadwal"><div class="empty">Tidak ada kuliah hari ini</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Progress Belajar</div>
+            <div id="dashboard-progress"><div class="empty">Belum ada mata kuliah</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">🔴 Prioritas Tinggi — Tugas</div>
+            <div id="dashboard-tugas-high"><div class="empty">Tidak ada tugas mendesak ✓</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">🔴 Prioritas Tinggi — Planner</div>
+            <div id="dashboard-planner-high"><div class="empty">Tidak ada rencana mendesak ✓</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MATA KULIAH ── -->
+    <div class="page" id="page-matkul">
+      <div class="page-header">
+        <h2>Mata Kuliah</h2>
+        <p>Progress dihitung otomatis dari tugas yang selesai</p>
+      </div>
+      <div class="topbar">
+        <button class="add-btn" onclick="openModal('modal-matkul')">+ Tambah Mata Kuliah</button>
+      </div>
+      <div id="list-matkul"><div class="empty">Belum ada mata kuliah.</div></div>
+    </div>
+
+    <!-- ── TUGAS ── -->
+    <div class="page" id="page-tugas">
+      <div class="page-header">
+        <h2>Tugas</h2>
+        <p>Kelola tugas dan deadline · deadline merah = hari ini atau besok</p>
+      </div>
+      <div class="topbar">
+        <button class="add-btn" onclick="openModal('modal-tugas')">+ Tambah Tugas</button>
+      </div>
+      <div id="list-tugas"><div class="empty">Belum ada tugas.</div></div>
+    </div>
+
+    <!-- ── JADWAL ── -->
+    <div class="page" id="page-jadwal">
+      <div class="page-header">
+        <h2>Jadwal Kuliah</h2>
+        <p>Jadwal mingguan semester ini</p>
+      </div>
+      <div class="topbar">
+        <button class="add-btn" onclick="openModal('modal-jadwal')">+ Tambah Jadwal</button>
+      </div>
+      <div id="list-jadwal"><div class="empty">Belum ada jadwal.</div></div>
+    </div>
+
+    <!-- ── PLANNER ── -->
+    <div class="page" id="page-planner">
+      <div class="page-header">
+        <h2>Planner Mingguan</h2>
+        <p>Rencana belajar dan aktivitas · tandai Tinggi agar muncul di Dashboard</p>
+      </div>
+      <div class="topbar">
+        <button class="add-btn" onclick="openModal('modal-planner')">+ Tambah Rencana</button>
+      </div>
+      <div id="list-planner"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════════════ MODALS ═══════════════════ -->
+
+<!-- Mata Kuliah Modal -->
+<div class="modal-overlay" id="modal-matkul">
+  <div class="modal">
+    <div class="modal-title" id="matkul-modal-title">Tambah Mata Kuliah</div>
+    <input type="hidden" id="mk-edit-id">
+    <div class="form-row">
+      <label class="form-label">Nama Mata Kuliah</label>
+      <input class="form-input" id="mk-nama" placeholder="cth. Kalkulus I">
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="form-label">Kode MK</label>
+        <input class="form-input" id="mk-kode" placeholder="cth. MAT101">
+      </div>
+      <div class="form-row">
+        <label class="form-label">SKS</label>
+        <input class="form-input" id="mk-sks" type="number" placeholder="3">
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Dosen</label>
+      <input class="form-input" id="mk-dosen" placeholder="Nama dosen pengampu">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-matkul')">Batal</button>
+      <button class="btn btn-primary" onclick="saveMatkul()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tugas Modal -->
+<div class="modal-overlay" id="modal-tugas">
+  <div class="modal">
+    <div class="modal-title" id="tugas-modal-title">Tambah Tugas</div>
+    <input type="hidden" id="tg-edit-id">
+    <div class="form-row">
+      <label class="form-label">Nama Tugas</label>
+      <input class="form-input" id="tg-nama" placeholder="cth. Laporan Praktikum 1">
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="form-label">Mata Kuliah</label>
+        <select class="form-select" id="tg-matkul"><option value="">— Pilih —</option></select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Deadline</label>
+        <input class="form-input" id="tg-deadline" type="date">
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Prioritas</label>
+      <select class="form-select" id="tg-prio">
+        <option value="high">🔴 Tinggi</option>
+        <option value="med">🟡 Sedang</option>
+        <option value="low">🟢 Rendah</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Catatan</label>
+      <textarea class="form-textarea" id="tg-catatan" placeholder="Catatan tambahan..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-tugas')">Batal</button>
+      <button class="btn btn-primary" onclick="saveTugas()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Jadwal Modal -->
+<div class="modal-overlay" id="modal-jadwal">
+  <div class="modal">
+    <div class="modal-title" id="jadwal-modal-title">Tambah Jadwal Kuliah</div>
+    <input type="hidden" id="jd-edit-id">
+    <div class="form-row">
+      <label class="form-label">Mata Kuliah</label>
+      <select class="form-select" id="jd-matkul"><option value="">— Pilih —</option></select>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="form-label">Hari</label>
+        <select class="form-select" id="jd-hari">
+          <option>Senin</option><option>Selasa</option><option>Rabu</option>
+          <option>Kamis</option><option>Jumat</option><option>Sabtu</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Pukul</label>
+        <input class="form-input" id="jd-waktu" type="time">
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Ruangan / Link</label>
+      <input class="form-input" id="jd-ruang" placeholder="cth. Gedung A - 301">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-jadwal')">Batal</button>
+      <button class="btn btn-primary" onclick="saveJadwal()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Planner Modal -->
+<div class="modal-overlay" id="modal-planner">
+  <div class="modal">
+    <div class="modal-title" id="planner-modal-title">Tambah Rencana</div>
+    <input type="hidden" id="pl-edit-id">
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="form-label">Hari</label>
+        <select class="form-select" id="pl-hari">
+          <option>Senin</option><option>Selasa</option><option>Rabu</option>
+          <option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Waktu</label>
+        <input class="form-input" id="pl-waktu" type="time">
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Aktivitas</label>
+      <input class="form-input" id="pl-aktivitas" placeholder="cth. Review materi Kalkulus">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Prioritas</label>
+      <select class="form-select" id="pl-prio">
+        <option value="high">🔴 Tinggi — tampil di Dashboard</option>
+        <option value="med" selected>🟡 Sedang</option>
+        <option value="low">🟢 Rendah</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-planner')">Batal</button>
+      <button class="btn btn-primary" onclick="savePlanner()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════ DATA STORE ═══════════════════
+const DB = {
+  get(k) { try { return JSON.parse(localStorage.getItem('akd_' + k) || '[]') } catch { return [] } },
+  set(k, v) { localStorage.setItem('akd_' + k, JSON.stringify(v)) }
+}
+
+// ═══════════════════ DATE UTILS ═══════════════════
+const DAYS   = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
+const today  = new Date()
+const todayDay = DAYS[today.getDay()]
+
+// For deadline comparison — YYYY-MM-DD local
+function localDateStr(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0')
+}
+const todayStr    = localDateStr(today)
+const tomorrowStr = localDateStr(new Date(today.getFullYear(), today.getMonth(), today.getDate()+1))
+
+function deadlineClass(dl) {
+  if (!dl) return ''
+  if (dl < todayStr) return 'dl-overdue'
+  if (dl === todayStr) return 'dl-today'
+  if (dl === tomorrowStr) return 'dl-tomorrow'
+  return ''
+}
+function deadlineLabel(dl) {
+  if (!dl) return 'Tanpa deadline'
+  if (dl < todayStr) return '✗ Sudah kedaluwarsa!'
+  if (dl === todayStr) return '⚠ Deadline hari ini!'
+  if (dl === tomorrowStr) return '⚠ Deadline besok'
+  return 'Deadline: ' + dl
+}
+
+document.getElementById('sidebar-date').textContent = `${today.getDate()}/${today.getMonth()+1}/${today.getFullYear()}`
+document.getElementById('today-label').textContent  = `${todayDay}, ${today.getDate()} ${MONTHS[today.getMonth()]} ${today.getFullYear()}`
+
+// ═══════════════════ NAVIGATION ═══════════════════
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'))
+  document.getElementById('page-' + page).classList.add('active')
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes("'" + page + "'")) n.classList.add('active')
+  })
+  closeSidebar()
+  const renders = { dashboard: renderDashboard, matkul: renderMatkul, tugas: renderTugas, jadwal: renderJadwal, planner: renderPlanner }
+  if (renders[page]) renders[page]()
+}
+
+// ═══════════════════ MOBILE SIDEBAR ═══════════════════
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open')
+  document.getElementById('sidebar-overlay').classList.toggle('open')
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open')
+  document.getElementById('sidebar-overlay').classList.remove('open')
+}
+
+// ═══════════════════ MODAL ═══════════════════
+function openModal(id) {
+  populateSelects()
+  document.getElementById(id).classList.add('open')
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open') }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open') })
+})
+function populateSelects() {
+  const opts = '<option value="">— Pilih —</option>' + DB.get('matkul').map(m => `<option value="${m.nama}">${m.nama}</option>`).join('')
+  document.querySelectorAll('#tg-matkul, #jd-matkul').forEach(el => el.innerHTML = opts)
+}
+
+// ═══════════════════ PROGRESS AUTO-CALC ═══════════════════
+function calcProgress(matkulNama) {
+  const all  = DB.get('tugas').filter(t => t.matkul === matkulNama)
+  const done = all.filter(t => t.done).length
+  if (!all.length) return 0
+  return Math.round((done / all.length) * 100)
+}
+
+// ═══════════════════ EXPORT / IMPORT ═══════════════════
+function exportData() {
+  const data = { matkul: DB.get('matkul'), tugas: DB.get('tugas'), jadwal: DB.get('jadwal'), planner: DB.get('planner') }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'akademik-backup-' + todayStr + '.json'
+  a.click()
+}
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return
+  const reader = new FileReader()
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result)
+      if (data.matkul)   DB.set('matkul',  data.matkul)
+      if (data.tugas)    DB.set('tugas',   data.tugas)
+      if (data.jadwal)   DB.set('jadwal',  data.jadwal)
+      if (data.planner)  DB.set('planner', data.planner)
+      renderDashboard()
+      alert('✓ Data berhasil diimpor!')
+    } catch { alert('✗ File tidak valid.') }
+  }
+  reader.readAsText(file)
+  e.target.value = ''
+}
+
+// ═══════════════════ MATA KULIAH ═══════════════════
+function openAddMatkul() {
+  document.getElementById('mk-edit-id').value = ''
+  document.getElementById('matkul-modal-title').textContent = 'Tambah Mata Kuliah'
+  ;['mk-nama','mk-kode','mk-sks','mk-dosen'].forEach(id => document.getElementById(id).value = '')
+  openModal('modal-matkul')
+}
+function openEditMatkul(id) {
+  const m = DB.get('matkul').find(x => x.id === id); if (!m) return
+  document.getElementById('mk-edit-id').value = id
+  document.getElementById('matkul-modal-title').textContent = 'Edit Mata Kuliah'
+  document.getElementById('mk-nama').value  = m.nama  || ''
+  document.getElementById('mk-kode').value  = m.kode  || ''
+  document.getElementById('mk-sks').value   = m.sks   || ''
+  document.getElementById('mk-dosen').value = m.dosen || ''
+  openModal('modal-matkul')
+}
+function saveMatkul() {
+  const nama = document.getElementById('mk-nama').value.trim(); if (!nama) { alert('Nama Mata Kuliah tidak boleh kosong!'); return }
+  const editId = document.getElementById('mk-edit-id').value
+  const list   = DB.get('matkul')
+  if (editId) {
+    const idx = list.findIndex(x => x.id == editId)
+    if (idx >= 0) { list[idx] = { ...list[idx], nama, kode: document.getElementById('mk-kode').value, sks: document.getElementById('mk-sks').value, dosen: document.getElementById('mk-dosen').value } }
+  } else {
+    list.push({ id: Date.now(), nama, kode: document.getElementById('mk-kode').value, sks: document.getElementById('mk-sks').value, dosen: document.getElementById('mk-dosen').value })
+  }
+  DB.set('matkul', list)
+  closeModal('modal-matkul')
+  renderMatkul()
+}
+function deleteMatkul(id) {
+  if (!confirm('Hapus mata kuliah ini? Tugas terkait akan kehilangan relasi mata kuliah, dan jadwal terkait akan ikut terhapus.')) return
+  const matkul = DB.get('matkul').find(m => m.id === id)
+  const matkulNama = matkul ? matkul.nama : null
+  DB.set('matkul', DB.get('matkul').filter(m => m.id !== id))
+  if (matkulNama) {
+    // Kosongkan relasi matkul pada tugas (tugas tetap ada, hanya relasi dihapus)
+    DB.set('tugas', DB.get('tugas').map(t => t.matkul === matkulNama ? { ...t, matkul: '' } : t))
+    // Hapus jadwal yang terkait (jadwal tanpa matkul tidak bermakna)
+    DB.set('jadwal', DB.get('jadwal').filter(j => j.matkul !== matkulNama))
+  }
+  renderMatkul()
+  renderJadwal()
+}
+function renderMatkul() {
+  const list = DB.get('matkul')
+  const el   = document.getElementById('list-matkul')
+  if (!list.length) { el.innerHTML = '<div class="empty">Belum ada mata kuliah.</div>'; renderDashboard(); return }
+  el.innerHTML = list.map(m => {
+    const prog = calcProgress(m.nama)
+    const all  = DB.get('tugas').filter(t => t.matkul === m.nama)
+    const done = all.filter(t => t.done).length
+    return `<div class="card">
+      <div class="card-row">
+        <div>
+          <div style="font-size:15px;font-weight:400">${m.nama}</div>
+          <div style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:3px">${m.kode || '—'} · ${m.sks || '—'} SKS · ${m.dosen || '—'}</div>
+        </div>
+        <div class="card-actions">
+          <button class="icon-btn edit" onclick="openEditMatkul(${m.id})" title="Edit">✏</button>
+          <button class="icon-btn del"  onclick="deleteMatkul(${m.id})" title="Hapus">✕</button>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;font-family:var(--mono);color:var(--muted)">Progress — ${done}/${all.length} tugas selesai</span>
+          <span style="font-size:11px;font-family:var(--mono);color:var(--accent)">${prog}%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div>
+      </div>
+    </div>`
+  }).join('')
+  renderDashboard()
+}
+
+// ═══════════════════ TUGAS ═══════════════════
+function openAddTugas() {
+  document.getElementById('tg-edit-id').value = ''
+  document.getElementById('tugas-modal-title').textContent = 'Tambah Tugas'
+  ;['tg-nama','tg-catatan','tg-deadline'].forEach(id => document.getElementById(id).value = '')
+  document.getElementById('tg-prio').value = 'high'
+  openModal('modal-tugas')
+}
+function openEditTugas(id) {
+  const t = DB.get('tugas').find(x => x.id === id); if (!t) return
+  document.getElementById('tg-edit-id').value    = id
+  document.getElementById('tugas-modal-title').textContent = 'Edit Tugas'
+  document.getElementById('tg-nama').value       = t.nama     || ''
+  document.getElementById('tg-deadline').value   = t.deadline || ''
+  document.getElementById('tg-prio').value       = t.prio     || 'high'
+  document.getElementById('tg-catatan').value    = t.catatan  || ''
+  populateSelects()
+  document.getElementById('tg-matkul').value     = t.matkul   || ''
+  openModal('modal-tugas')
+}
+function saveTugas() {
+  const nama = document.getElementById('tg-nama').value.trim(); if (!nama) { alert('Nama Tugas tidak boleh kosong!'); return }
+  const editId = document.getElementById('tg-edit-id').value
+  const list   = DB.get('tugas')
+  const obj    = { nama, matkul: document.getElementById('tg-matkul').value, deadline: document.getElementById('tg-deadline').value, prio: document.getElementById('tg-prio').value, catatan: document.getElementById('tg-catatan').value }
+  if (editId) {
+    const idx = list.findIndex(x => x.id == editId)
+    if (idx >= 0) list[idx] = { ...list[idx], ...obj }
+  } else {
+    list.push({ id: Date.now(), ...obj, done: false })
+  }
+  DB.set('tugas', list)
+  closeModal('modal-tugas')
+  renderTugas()
+}
+function toggleTugas(id) {
+  const list = DB.get('tugas'); const t = list.find(x => x.id === id)
+  if (t) { t.done = !t.done; DB.set('tugas', list) }
+  renderTugas()
+}
+function deleteTugas(id) {
+  DB.set('tugas', DB.get('tugas').filter(t => t.id !== id))
+  renderTugas()
+}
+function renderTugas() {
+  const list = DB.get('tugas')
+  const el   = document.getElementById('list-tugas')
+  if (!list.length) { el.innerHTML = '<div class="empty">Belum ada tugas.</div>'; renderDashboard(); renderMatkul(); return }
+  const po = { high:0, med:1, low:2 }
+  const sorted = [...list].sort((a,b) => (a.done - b.done) || (po[a.prio] - po[b.prio]) || (a.deadline > b.deadline ? 1 : -1))
+  const prioTag = { high:'<span class="tag high">Tinggi</span>', med:'<span class="tag med">Sedang</span>', low:'<span class="tag low">Rendah</span>' }
+  el.innerHTML = '<div class="card">' + sorted.map(t => {
+    const dlCls   = t.done ? '' : deadlineClass(t.deadline)
+    const dlLabel = deadlineLabel(t.deadline)
+    return `<div class="check-item">
+      <input type="checkbox" class="check-input" ${t.done?'checked':''} onchange="toggleTugas(${t.id})">
+      <div class="item-text">
+        <div class="item-title ${t.done?'done-text':''}">${t.nama} ${prioTag[t.prio]||''}</div>
+        <div class="item-meta ${dlCls}">${t.matkul ? t.matkul + ' · ' : ''}${dlLabel}</div>
+        ${t.catatan ? `<div class="item-meta" style="margin-top:2px;font-style:italic">${t.catatan}</div>` : ''}
+      </div>
+      <div class="card-actions">
+        <button class="icon-btn edit" onclick="openEditTugas(${t.id})" title="Edit">✏</button>
+        <button class="icon-btn del"  onclick="deleteTugas(${t.id})"   title="Hapus">✕</button>
+      </div>
+    </div>`
+  }).join('') + '</div>'
+  renderDashboard()
+  renderMatkul()
+}
+
+// ═══════════════════ JADWAL ═══════════════════
+function openAddJadwal() {
+  document.getElementById('jd-edit-id').value = ''
+  document.getElementById('jadwal-modal-title').textContent = 'Tambah Jadwal Kuliah'
+  ;['jd-waktu','jd-ruang'].forEach(id => document.getElementById(id).value = '')
+  openModal('modal-jadwal')
+}
+function openEditJadwal(id) {
+  const j = DB.get('jadwal').find(x => x.id === id); if (!j) return
+  document.getElementById('jd-edit-id').value = id
+  document.getElementById('jadwal-modal-title').textContent = 'Edit Jadwal'
+  document.getElementById('jd-waktu').value = j.waktu || ''
+  document.getElementById('jd-ruang').value = j.ruang || ''
+  document.getElementById('jd-hari').value  = j.hari  || 'Senin'
+  populateSelects()
+  document.getElementById('jd-matkul').value = j.matkul || ''
+  openModal('modal-jadwal')
+}
+function saveJadwal() {
+  const matkul = document.getElementById('jd-matkul').value; if (!matkul) { alert('Mata Kuliah harus dipilih terlebih dahulu!'); return }
+  const editId = document.getElementById('jd-edit-id').value
+  const list   = DB.get('jadwal')
+  const obj    = { matkul, hari: document.getElementById('jd-hari').value, waktu: document.getElementById('jd-waktu').value, ruang: document.getElementById('jd-ruang').value }
+  if (editId) {
+    const idx = list.findIndex(x => x.id == editId)
+    if (idx >= 0) list[idx] = { ...list[idx], ...obj }
+  } else {
+    list.push({ id: Date.now(), ...obj })
+  }
+  DB.set('jadwal', list)
+  closeModal('modal-jadwal')
+  renderJadwal()
+}
+function deleteJadwal(id) {
+  DB.set('jadwal', DB.get('jadwal').filter(j => j.id !== id)); renderJadwal()
+}
+function renderJadwal() {
+  const list = DB.get('jadwal')
+  const el   = document.getElementById('list-jadwal')
+  if (!list.length) { el.innerHTML = '<div class="empty">Belum ada jadwal.</div>'; renderDashboard(); return }
+  const byDay = {}; DAYS.slice(1,7).forEach(d => byDay[d] = [])
+  list.forEach(j => { if (byDay[j.hari]) byDay[j.hari].push(j) })
+  el.innerHTML = DAYS.slice(1,7).filter(d => byDay[d].length).map(d =>
+    `<div class="day-card">
+      <div class="day-header ${d===todayDay?'today':''}">${d}${d===todayDay?' ← hari ini':''}</div>
+      <div class="day-body">
+        ${byDay[d].sort((a,b) => a.waktu > b.waktu ? 1 : -1).map(j => `
+          <div class="sched-row">
+            <div class="sched-time">${j.waktu||'—'}</div>
+            <div class="sched-divider"></div>
+            <div class="sched-body">
+              <div class="sched-name">${j.matkul}</div>
+              ${j.ruang?`<div class="sched-room">${j.ruang}</div>`:''}
+            </div>
+            <div class="card-actions">
+              <button class="icon-btn edit" onclick="openEditJadwal(${j.id})" title="Edit">✏</button>
+              <button class="icon-btn del"  onclick="deleteJadwal(${j.id})"   title="Hapus">✕</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`
+  ).join('')
+  renderDashboard()
+}
+
+// ═══════════════════ PLANNER ═══════════════════
+function openAddPlanner() {
+  document.getElementById('pl-edit-id').value = ''
+  document.getElementById('planner-modal-title').textContent = 'Tambah Rencana'
+  document.getElementById('pl-aktivitas').value = ''
+  document.getElementById('pl-waktu').value = ''
+  document.getElementById('pl-prio').value = 'med'
+  openModal('modal-planner')
+}
+function openEditPlanner(id) {
+  const p = DB.get('planner').find(x => x.id === id); if (!p) return
+  document.getElementById('pl-edit-id').value   = id
+  document.getElementById('planner-modal-title').textContent = 'Edit Rencana'
+  document.getElementById('pl-hari').value      = p.hari      || 'Senin'
+  document.getElementById('pl-waktu').value     = p.waktu     || ''
+  document.getElementById('pl-aktivitas').value = p.aktivitas || ''
+  document.getElementById('pl-prio').value      = p.prio      || 'med'
+  openModal('modal-planner')
+}
+function savePlanner() {
+  const aktv = document.getElementById('pl-aktivitas').value.trim(); if (!aktv) { alert('Nama Aktivitas tidak boleh kosong!'); return }
+  const editId = document.getElementById('pl-edit-id').value
+  const list   = DB.get('planner')
+  const obj    = { hari: document.getElementById('pl-hari').value, waktu: document.getElementById('pl-waktu').value, aktivitas: aktv, prio: document.getElementById('pl-prio').value }
+  if (editId) {
+    const idx = list.findIndex(x => x.id == editId)
+    if (idx >= 0) list[idx] = { ...list[idx], ...obj }
+  } else {
+    list.push({ id: Date.now(), ...obj, done: false })
+  }
+  DB.set('planner', list)
+  closeModal('modal-planner')
+  renderPlanner()
+}
+function togglePlanner(id) {
+  const list = DB.get('planner'); const p = list.find(x => x.id === id)
+  if (p) { p.done = !p.done; DB.set('planner', list) }
+  renderPlanner()
+}
+function deletePlanner(id) {
+  DB.set('planner', DB.get('planner').filter(p => p.id !== id)); renderPlanner()
+}
+function renderPlanner() {
+  const list    = DB.get('planner')
+  const allDays = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu']
+  const byDay   = {}; allDays.forEach(d => byDay[d] = [])
+  list.forEach(p => { if (byDay[p.hari]) byDay[p.hari].push(p) })
+  const prioTag = { high:'<span class="tag high" style="margin-left:6px">Tinggi</span>', med:'', low:'' }
+  document.getElementById('list-planner').innerHTML = allDays.map(d => {
+    const items = byDay[d].sort((a,b) => a.waktu > b.waktu ? 1 : -1)
+    return `<div class="day-card">
+      <div class="day-header ${d===todayDay?'today':''}">${d}${d===todayDay?' ← hari ini':''}<span style="font-size:10px;opacity:.55">${items.length} item</span></div>
+      <div class="day-body" style="padding:2px 20px">
+        ${items.length ? items.map(p => `
+          <div class="check-item">
+            <input type="checkbox" class="check-input" ${p.done?'checked':''} onchange="togglePlanner(${p.id})">
+            <div class="item-text">
+              <span class="item-title ${p.done?'done-text':''}">${p.aktivitas}${prioTag[p.prio]||''}</span>
+              ${p.waktu?`<div class="item-meta">${p.waktu}</div>`:''}
+            </div>
+            <div class="card-actions">
+              <button class="icon-btn edit" onclick="openEditPlanner(${p.id})" title="Edit">✏</button>
+              <button class="icon-btn del"  onclick="deletePlanner(${p.id})"   title="Hapus">✕</button>
+            </div>
+          </div>`).join('')
+        : '<div style="padding:10px 0;font-size:12px;color:var(--muted);font-style:italic">Kosong</div>'}
+      </div>
+    </div>`
+  }).join('')
+  renderDashboard()
+}
+
+// ═══════════════════ DASHBOARD ═══════════════════
+function renderDashboard() {
+  const matkuls = DB.get('matkul')
+  const tugass  = DB.get('tugas')
+  const jadwals = DB.get('jadwal')
+  const planners = DB.get('planner')
+
+  // Stats
+  document.getElementById('stat-matkul').textContent = matkuls.length
+  document.getElementById('stat-tugas').textContent  = tugass.filter(t => !t.done).length
+  document.getElementById('stat-urgent').textContent = tugass.filter(t => !t.done && t.prio === 'high').length
+
+  // Jadwal hari ini
+  const todayJadwal = jadwals.filter(j => j.hari === todayDay).sort((a,b) => a.waktu > b.waktu ? 1 : -1)
+  const djEl = document.getElementById('dashboard-jadwal')
+  djEl.innerHTML = todayJadwal.length
+    ? todayJadwal.map(j => `<div class="sched-row">
+        <div class="sched-time">${j.waktu||'—'}</div>
+        <div class="sched-divider"></div>
+        <div class="sched-body">
+          <div class="sched-name">${j.matkul}</div>
+          ${j.ruang?`<div class="sched-room">${j.ruang}</div>`:''}
+        </div>
+      </div>`).join('')
+    : '<div class="empty">Tidak ada kuliah hari ini ✓</div>'
+
+  // Tugas prioritas tinggi (belum selesai)
+  const highTugas = tugass.filter(t => !t.done && t.prio === 'high')
+    .sort((a,b) => a.deadline > b.deadline ? 1 : -1)
+  const dtEl = document.getElementById('dashboard-tugas-high')
+  dtEl.innerHTML = highTugas.length
+    ? highTugas.map(t => {
+        const dlCls   = deadlineClass(t.deadline)
+        const dlLabel = deadlineLabel(t.deadline)
+        return `<div class="list-item">
+          <div class="item-dot urgent"></div>
+          <div class="item-text">
+            <div class="item-title">${t.nama}</div>
+            <div class="item-meta ${dlCls}">${t.matkul||'—'} · ${dlLabel}</div>
+          </div>
+        </div>`
+      }).join('')
+    : '<div class="empty">Tidak ada tugas mendesak ✓</div>'
+
+  // Planner prioritas tinggi (belum selesai)
+  const highPlan = planners.filter(p => !p.done && p.prio === 'high')
+  const dpEl = document.getElementById('dashboard-planner-high')
+  dpEl.innerHTML = highPlan.length
+    ? highPlan.map(p => `<div class="list-item">
+        <div class="item-dot urgent"></div>
+        <div class="item-text">
+          <div class="item-title">${p.aktivitas}</div>
+          <div class="item-meta">${p.hari}${p.waktu?' · '+p.waktu:''}</div>
+        </div>
+      </div>`).join('')
+    : '<div class="empty">Tidak ada rencana mendesak ✓</div>'
+
+  // Progress mata kuliah (auto)
+  const dprog = document.getElementById('dashboard-progress')
+  dprog.innerHTML = matkuls.length
+    ? matkuls.map(m => {
+        const prog = calcProgress(m.nama)
+        return `<div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between">
+            <span style="font-size:13px">${m.nama}</span>
+            <span style="font-size:11px;font-family:var(--mono);color:var(--accent)">${prog}%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div>
+        </div>`
+      }).join('')
+    : '<div class="empty">Belum ada mata kuliah</div>'
+}
+
+// ═══════════════════ INIT ═══════════════════
+renderDashboard()
+</script>
+</body>
+</html>
